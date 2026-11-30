@@ -54,6 +54,16 @@ header{padding:26px 0 6px;text-align:center}
 .chip{border:1px solid var(--line);background:var(--bg2);color:var(--text);border-radius:99px;padding:7px 12px;font-size:13px;cursor:pointer}
 .chip:active{transform:scale(.96)}
 
+/* ---- 答え方（ズバッと／じっくり） ---- */
+.seg{display:flex;gap:8px}
+.seg button{flex:1;border:1px solid var(--line);background:var(--bg2);color:var(--text);border-radius:14px;padding:12px 8px;font-size:15px;font-weight:700;line-height:1.4;cursor:pointer}
+.seg button small{display:block;margin-top:2px;font-size:11px;font-weight:400;color:var(--sub)}
+.seg button[aria-pressed="true"],.pill[aria-pressed="true"]{border-color:var(--psyche);background:rgba(162,139,247,.2)}
+.style-row{max-width:528px;margin:0 auto 8px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
+.pill{border:1px solid var(--line);background:var(--bg2);color:var(--text);border-radius:99px;padding:7px 14px;min-height:36px;font-size:13px;cursor:pointer}
+.more-btn{display:block;margin-top:10px;border:1px solid var(--line);background:var(--bg2);color:var(--text);border-radius:99px;padding:8px 14px;min-height:38px;font-size:13px;cursor:pointer}
+.more-btn:disabled{opacity:.45;cursor:default}
+
 .btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:16px;font-weight:800;color:#1a1530;cursor:pointer;
   background:linear-gradient(90deg,var(--fortune),var(--psyche) 55%,var(--action))}
 .btn:disabled{opacity:.45;cursor:default}
@@ -69,8 +79,8 @@ header{padding:26px 0 6px;text-align:center}
 .chatbar-sub{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub);margin-top:6px}
 .icon-btn{border:1px solid var(--line);background:var(--bg2);color:var(--text);border-radius:10px;padding:6px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
 
-.msgs{display:flex;flex-direction:column;gap:12px;padding:16px 0 150px}
-.msg{max-width:88%;padding:12px 14px;border-radius:16px;font-size:15px;white-space:pre-wrap;word-break:break-word}
+.msgs{display:flex;flex-direction:column;gap:12px;padding:16px 0 200px}
+.msg{scroll-margin-bottom:190px;max-width:88%;padding:12px 14px;border-radius:16px;font-size:15px;white-space:pre-wrap;word-break:break-word}
 .msg.user{align-self:flex-end;background:#3b4080;border-bottom-right-radius:4px}
 .msg.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
 .msg.sys{align-self:center;max-width:95%;background:transparent;color:var(--sub);font-size:12.5px;text-align:center;padding:4px 8px}
@@ -81,7 +91,7 @@ header{padding:26px 0 6px;text-align:center}
 .typing span:nth-child(2){animation-delay:.2s} .typing span:nth-child(3){animation-delay:.4s}
 @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
 
-.composer{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:20px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(20,22,43,0),var(--bg) 35%)}
+.composer{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:20px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(rgba(20,22,43,0),var(--bg) 22%)}
 .composer-inner{max-width:528px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
 .composer textarea{flex:1;resize:none;min-height:48px;max-height:140px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:16px;font-family:inherit;line-height:1.5}
 .send{flex:none;width:58px;height:48px;border:0;border-radius:14px;background:var(--psyche);color:#1a1530;font-weight:800;font-size:15px;cursor:pointer}
@@ -128,6 +138,15 @@ header{padding:26px 0 6px;text-align:center}
       <div id="setupLens"></div>
     </section>
 
+    <section class="panel">
+      <h2>答え方</h2>
+      <p class="lead">相談の途中でも、入力欄の上で切り替えられます。</p>
+      <div class="seg">
+        <button type="button" data-style="quick">⚡ ズバッと<small>短く、核心だけ</small></button>
+        <button type="button" data-style="deep">🌿 じっくり<small>ていねいに読みたい</small></button>
+      </div>
+    </section>
+
     <button class="btn" id="startBtn" type="button">相談をはじめる</button>
     <p class="msg sys" id="statusLine" hidden></p>
 
@@ -157,6 +176,11 @@ header{padding:26px 0 6px;text-align:center}
 </div>
 
 <div class="composer" id="composer" hidden>
+  <div class="style-row">
+    <span>答え方</span>
+    <button type="button" class="pill" data-style="quick">⚡ ズバッと</button>
+    <button type="button" class="pill" data-style="deep">🌿 じっくり</button>
+  </div>
   <div class="composer-inner">
     <textarea id="input" rows="1" maxlength="400" placeholder="話したいことを書いてください"></textarea>
     <button class="send" id="sendBtn" type="button" disabled>送信</button>
@@ -232,6 +256,10 @@ if (!validRatio(ratio)) ratio = { ...PRESETS[1].r };
 let uid = store.get('mikata_uid', null);
 if (!uid || !/^[A-Za-z0-9-]{8,64}$/.test(uid)) { uid = makeUid(); store.set('mikata_uid', uid); }
 let profile = store.get('mikata_profile', { name: '', birth: '' });
+let style = store.get('mikata_style', 'quick'); // 'quick'＝ズバッと／'deep'＝じっくり
+if (style !== 'quick' && style !== 'deep') style = 'quick';
+const STYLE_LABEL = { quick: '⚡ズバッと', deep: '🌿じっくり' };
+const MORE_TEXT = 'さっきの話を、もう少しじっくり聞かせてください。';
 let history = [];       // { role: 'user' | 'ai', text }
 let remaining = null;   // 今日の残り回数
 let perUser = 5;
@@ -297,6 +325,13 @@ function syncRatioUI() {
   store.set('mikata_ratio', ratio);
 }
 
+function syncStyleUI() {
+  document.querySelectorAll('[data-style]').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.style === style ? 'true' : 'false');
+  });
+  store.set('mikata_style', style);
+}
+
 // ============================================================
 //  画面の切り替え
 // ============================================================
@@ -340,6 +375,12 @@ function addMsg(type, text, opt = {}) {
       t.textContent = ratioText(opt.ratio);
       meta.appendChild(t);
     }
+    if (opt.style) {
+      const t = document.createElement('span');
+      t.className = 'tag';
+      t.textContent = STYLE_LABEL[opt.style];
+      meta.appendChild(t);
+    }
     if (opt.card) {
       const t = document.createElement('span');
       t.className = 'tag tarot';
@@ -351,6 +392,17 @@ function addMsg(type, text, opt = {}) {
   const body = document.createElement('div');
   body.textContent = text;
   el.appendChild(body);
+  if (opt.more) {
+    // ズバッとの返事のあとに「じっくり聞く」を出す（押すと相談1回分を使う）
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'more-btn';
+    b.textContent = '🌿 じっくり聞く（1回分）';
+    b.disabled = sending || remaining === 0;
+    // ズバッとで引いたカードのまま、じっくり語ってもらう
+    b.addEventListener('click', () => send({ text: MORE_TEXT, style: 'deep', card: opt.card || null }));
+    el.appendChild(b);
+  }
   $('msgs').appendChild(el);
   el.scrollIntoView({ behavior: 'smooth', block: 'end' });
   return el;
@@ -372,6 +424,7 @@ function updateRemainLabel() {
 function updateSendState() {
   const len = $('input').value.trim().length;
   $('sendBtn').disabled = sending || len === 0 || remaining === 0;
+  document.querySelectorAll('.more-btn').forEach(b => { b.disabled = sending || remaining === 0; });
   $('charCount').textContent = `${$('input').value.length} / ${MAX_CHARS}`;
 }
 
@@ -384,36 +437,39 @@ function autosize() {
 // ============================================================
 //  送信
 // ============================================================
-async function send() {
-  const text = $('input').value.trim().slice(0, MAX_CHARS);
+// more を渡すと「じっくり聞く」ボタンからの送信（入力欄は使わない）
+async function send(more) {
+  const text = more ? more.text : $('input').value.trim().slice(0, MAX_CHARS);
   if (!text || sending || remaining === 0) return;
   sending = true;
-  $('input').value = '';
-  autosize();
+  if (!more) { $('input').value = ''; autosize(); }
   updateSendState();
   addMsg('user', text);
   const typing = addTyping();
   const usedRatio = { ...ratio };
+  const usedStyle = more ? more.style : style;
 
   try {
-    const payload = { uid, message: text, ratio: usedRatio, profile, history: history.slice(-HISTORY_SEND) };
+    const payload = { uid, message: text, ratio: usedRatio, style: usedStyle, profile, history: history.slice(-HISTORY_SEND) };
+    if (more && more.card) payload.keepCard = more.card;
     const res = DEMO ? await mockApi(payload) : await api(payload);
     typing.remove();
     if (res && res.ok) {
       history.push({ role: 'user', text }, { role: 'ai', text: res.reply });
-      addMsg('ai', res.reply, { ratio: usedRatio, card: res.card });
+      document.querySelectorAll('.more-btn').forEach(b => b.remove());
+      addMsg('ai', res.reply, { ratio: usedRatio, card: res.card, style: usedStyle, more: usedStyle === 'quick' });
       if (typeof res.remaining === 'number') remaining = res.remaining;
       if (remaining === 0) addMsg('sys', '今日の相談はここまでです。また明日お話ししましょう。');
     } else {
       const code = res && res.code;
       addMsg('sys', ERR[code] || ERR.AI_ERROR);
       if (code === 'USER_LIMIT' || code === 'DAY_FULL') remaining = 0;
-      else $('input').value = text; // 送り直しやすいように戻す
+      else if (!more) $('input').value = text; // 送り直しやすいように戻す
     }
   } catch (e) {
     typing.remove();
     addMsg('sys', ERR.NETWORK);
-    $('input').value = text;
+    if (!more) $('input').value = text;
   } finally {
     sending = false;
     autosize();
@@ -462,7 +518,7 @@ function drawCard() {
   return TAROT[Math.floor(Math.random() * TAROT.length)] + (Math.random() < 0.5 ? '（正位置）' : '（逆位置）');
 }
 
-function mockReply(r, card) {
+function mockReply(r, card, st) {
   const parts = {
     fortune: [
       `「${card}」が出ました。今は流れが静かに切り替わるタイミング。焦って答えを出すより、心が軽くなるほうを選ぶと、運も味方してくれそうです。`,
@@ -483,6 +539,7 @@ function mockReply(r, card) {
     action: 'その一歩、今日のいつならできそうですか？'
   };
   const order = LENSES.map(l => l.key).filter(k => r[k] > 0).sort((a, b) => r[b] - r[a]);
+  if (st === 'quick') return `（デモ返答）\n${parts[order[0]][1]}\n${questions[order[0]]}`;
   const body = order.map(k => parts[k][r[k] >= 4 ? 0 : 1]).join('\n\n');
   return `（デモ返答）\n${body}\n\n${questions[order[0]]}`;
 }
@@ -492,8 +549,8 @@ function mockApi(payload) {
   return new Promise(resolve => setTimeout(() => {
     if (demoLeft <= 0) return resolve({ ok: false, code: 'USER_LIMIT' });
     demoLeft--;
-    const card = payload.ratio.fortune > 0 ? drawCard() : null;
-    resolve({ ok: true, reply: mockReply(payload.ratio, card), remaining: demoLeft, card });
+    const card = payload.ratio.fortune > 0 ? (payload.keepCard || drawCard()) : null;
+    resolve({ ok: true, reply: mockReply(payload.ratio, card, payload.style), remaining: demoLeft, card });
   }, 900));
 }
 
@@ -526,6 +583,10 @@ function init() {
   buildLensControls($('setupLens'));
   buildLensControls($('sheetLens'));
   syncRatioUI();
+  syncStyleUI();
+  document.querySelectorAll('[data-style]').forEach(b => {
+    b.addEventListener('click', () => { style = b.dataset.style; syncStyleUI(); });
+  });
 
   $('startBtn').addEventListener('click', showChat);
   $('restartBtn').addEventListener('click', showSetup);
@@ -534,7 +595,7 @@ function init() {
   $('sheetClose').addEventListener('click', closeSheet);
   $('sheetBg').addEventListener('click', closeSheet);
 
-  $('sendBtn').addEventListener('click', send);
+  $('sendBtn').addEventListener('click', () => send());
   $('input').addEventListener('input', () => { autosize(); updateSendState(); });
   $('input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); }
