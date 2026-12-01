@@ -38,7 +38,10 @@ header{padding:26px 0 6px;text-align:center}
 .panel .lead{font-size:12px;color:var(--sub);margin:0 0 12px}
 .field{display:block;font-size:13px;color:var(--sub);margin-bottom:14px}
 .field input{display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:16px;font-family:inherit}
-.field input[type=date]{color-scheme:dark;min-height:48px}
+.birth{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:6px}
+.birth select{width:100%;min-height:48px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font-size:16px;font-family:inherit;color-scheme:dark}
+.birth select.empty{color:var(--sub)}
+.birth-hint{display:block;margin-top:6px;font-size:12px;color:var(--fortune)}
 
 .bar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--bg2)}
 .bar i{display:block;height:100%;transition:width .2s ease}
@@ -121,13 +124,18 @@ header{padding:26px 0 6px;text-align:center}
   <main id="setupView">
     <section class="panel">
       <h2>あなたのこと</h2>
-      <p class="lead">どちらも任意です。生年月日は星座と数秘術に使います。</p>
-      <label class="field">呼び名
-        <input type="text" id="nameInput" maxlength="20" placeholder="例：こうぞう" autocomplete="nickname">
+      <p class="lead">どちらも任意です。ニックネームは呼びかけに、生年月日は星座と数秘術に使います。</p>
+      <label class="field">ニックネーム（本名でなくて大丈夫です）
+        <input type="text" id="nameInput" maxlength="20" placeholder="例：みかん" autocomplete="nickname">
       </label>
-      <label class="field">生年月日
-        <input type="date" id="birthInput" min="1900-01-01">
-      </label>
+      <div class="field">生年月日
+        <div class="birth">
+          <select id="birthY" aria-label="生まれた年"></select>
+          <select id="birthM" aria-label="生まれた月"></select>
+          <select id="birthD" aria-label="生まれた日"></select>
+        </div>
+        <span class="birth-hint" id="birthHint" hidden>年・月・日をすべて選ぶと、占いに使われます。</span>
+      </div>
     </section>
 
     <section class="panel">
@@ -333,10 +341,65 @@ function syncStyleUI() {
 }
 
 // ============================================================
+//  生年月日（年・月・日のプルダウン。年は開いたとき1990年あたりから見えるようにする）
+// ============================================================
+const BIRTH_YEAR_START = 1990; // 「年」の見出しをこの年の直前に置く
+const BIRTH_YEAR_MIN = 1926;
+
+function fillOptions(sel, items, value) {
+  sel.innerHTML = items.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  sel.value = items.some(([v]) => v === value) ? value : '';
+  sel.classList.toggle('empty', !sel.value);
+}
+
+function refreshBirthDays() {
+  const y = Number($('birthY').value) || 2000; // 年が未選択なら、うるう年として2/29も出す
+  const m = Number($('birthM').value) || 1;
+  const last = new Date(y, m, 0).getDate();
+  const days = [['', '日']];
+  for (let d = 1; d <= last; d++) days.push([String(d).padStart(2, '0'), d + '日']);
+  fillOptions($('birthD'), days, $('birthD').value);
+}
+
+function setupBirth(saved) {
+  const [sy = '', sm = '', sd = ''] = /^\d{4}-\d{2}-\d{2}$/.test(saved) ? saved.split('-') : [];
+  const thisYear = new Date().getFullYear();
+  const years = [];
+  for (let y = BIRTH_YEAR_MIN; y <= thisYear; y++) {
+    if (y === BIRTH_YEAR_START) years.push(['', '年']);
+    years.push([String(y), y + '年']);
+  }
+  fillOptions($('birthY'), years, sy);
+  const months = [['', '月']];
+  for (let m = 1; m <= 12; m++) months.push([String(m).padStart(2, '0'), m + '月']);
+  fillOptions($('birthM'), months, sm);
+  $('birthD').innerHTML = `<option value="${sd}"></option>`; // refreshBirthDaysで作り直す
+  $('birthD').value = sd;
+  refreshBirthDays();
+
+  ['birthY', 'birthM', 'birthD'].forEach(id => $(id).addEventListener('change', () => {
+    if (id !== 'birthD') refreshBirthDays();
+    $(id).classList.toggle('empty', !$(id).value);
+    if (['birthY', 'birthM', 'birthD'].every(i => $(i).value)) $('birthHint').hidden = true;
+  }));
+}
+
+function birthValue() {
+  const y = $('birthY').value, m = $('birthM').value, d = $('birthD').value;
+  return y && m && d ? `${y}-${m}-${d}` : '';
+}
+
+// ============================================================
 //  画面の切り替え
 // ============================================================
 function showChat() {
-  profile = { name: $('nameInput').value.trim().slice(0, 20), birth: $('birthInput').value || '' };
+  const filled = ['birthY', 'birthM', 'birthD'].filter(id => $(id).value).length;
+  if (filled > 0 && filled < 3) { // 途中までしか選んでいないときは知らせる
+    $('birthHint').hidden = false;
+    $('birthHint').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  profile = { name: $('nameInput').value.trim().slice(0, 20), birth: birthValue() };
   store.set('mikata_profile', profile);
   history = [];
   $('msgs').innerHTML = '';
@@ -577,8 +640,7 @@ function closeSheet() {
 function init() {
   $('demoBadge').hidden = !DEMO;
   $('nameInput').value = profile.name || '';
-  $('birthInput').value = profile.birth || '';
-  $('birthInput').max = new Date().toISOString().slice(0, 10);
+  setupBirth(profile.birth || '');
 
   buildLensControls($('setupLens'));
   buildLensControls($('sheetLens'));
