@@ -178,6 +178,34 @@ header{padding:34px 0 8px;text-align:center}
 .sheet h3{font-family:var(--round);margin:0 0 12px;font-size:17px}
 .sheet .btn{margin-top:16px;animation:none}
 
+/* ---- 占い師キャラ ---- */
+.seer-hero{width:150px;height:150px;margin:-10px auto 0;filter:drop-shadow(0 10px 26px rgba(124,100,255,.45));animation:rise .8s cubic-bezier(.2,.7,.3,1) both;transition:width .3s,height .3s}
+body.chatting .seer-hero{width:108px;height:108px}
+.seer{display:block;width:100%;height:100%;overflow:visible}
+.seer .fig{animation:breathe 4.5s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+.seer .eyes{transform-box:fill-box;transform-origin:center;animation:blink 5.5s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.seer .eyes-closed{display:none}
+.seer .ball-glow{transform-box:fill-box;transform-origin:center;animation:orb 3s ease-in-out infinite}
+@keyframes orb{0%,100%{opacity:.5;transform:scale(.9)}50%{opacity:1;transform:scale(1.08)}}
+.seer .hands{animation:hover 3s ease-in-out infinite}
+@keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
+.seer .spark{transform-box:fill-box;transform-origin:center;opacity:0;animation:sparkle 2.6s ease-in-out infinite}
+.seer .spark:nth-child(2){animation-delay:.9s}
+.seer .spark:nth-child(3){animation-delay:1.7s}
+@keyframes sparkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+/* 考え中：目を閉じて、水晶玉が速く強く光る */
+.seer.thinking .eyes{display:none}
+.seer.thinking .eyes-closed{display:inline}
+.seer.thinking .ball-glow{animation-duration:.9s}
+.seer.thinking .hands{animation-duration:1.1s}
+
+.ai-row{display:flex;align-items:flex-start;gap:8px;align-self:flex-start;max-width:94%;scroll-margin-bottom:200px;animation:pop .4s cubic-bezier(.2,.7,.3,1) both}
+.ai-row .msg{animation:none;max-width:none;min-width:0}
+.avatar{flex:none;width:46px;height:46px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3d3285,#17153a);border:1.5px solid rgba(242,196,110,.6);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.ai-row.still .seer *{animation-play-state:paused}
+
 /* 動きを減らす設定の人には、アニメーションを止める */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -186,9 +214,19 @@ header{padding:34px 0 8px;text-align:center}
 </head>
 <body>
 <div class="sky" aria-hidden="true"></div>
+<!-- 占い師キャラの色（グラデーション）。表示されない要素の中に置くと色が出ないブラウザがあるので、ここに置く -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="sv-robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a55c9"/><stop offset="1" stop-color="#2b2364"/></linearGradient>
+    <linearGradient id="sv-hood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8571e6"/><stop offset="1" stop-color="#3a2f86"/></linearGradient>
+    <radialGradient id="sv-ball" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#dcd0ff"/><stop offset=".65" stop-color="#8f7bf0"/><stop offset="1" stop-color="#3f8f9a"/></radialGradient>
+    <radialGradient id="sv-glow"><stop offset="0" stop-color="#c9b8ff" stop-opacity=".9"/><stop offset="1" stop-color="#c9b8ff" stop-opacity="0"/></radialGradient>
+  </defs>
+</svg>
 <div class="app">
 
   <header>
+    <div class="seer-hero" id="seerHero"></div>
     <h1 class="logo"><span>ミカタ</span></h1>
     <p class="tagline">3つの見方で、自分を見つめ直す壁打ち</p>
     <span class="demo-badge" id="demoBadge" hidden>デモモード（AIにはつながっていません）</span>
@@ -496,6 +534,7 @@ function showChat() {
   $('setupView').style.display = 'none';
   $('chatView').style.display = 'block';
   $('composer').hidden = false;
+  document.body.classList.add('chatting');
   window.scrollTo(0, 0);
 
   const who = profile.name ? profile.name + 'さん、' : '';
@@ -510,12 +549,86 @@ function showSetup() {
   $('chatView').style.display = 'none';
   $('composer').hidden = true;
   $('setupView').style.display = 'block';
+  document.body.classList.remove('chatting');
   window.scrollTo(0, 0);
+}
+
+// ============================================================
+//  占い師キャラ（SVGで描いたオリジナル。呼吸・まばたき・水晶玉の光で少し動く）
+// ============================================================
+const star = (x, y, r) =>
+  `M${x} ${y - r}L${x + r * .3} ${y - r * .3}L${x + r} ${y}L${x + r * .3} ${y + r * .3}L${x} ${y + r}L${x - r * .3} ${y + r * .3}L${x - r} ${y}L${x - r * .3} ${y - r * .3}Z`;
+
+const SEER_PARTS = `
+  <g class="sparks" fill="#fff3d6">
+    <path class="spark" d="${star(36, 62, 6)}"/><path class="spark" d="${star(166, 48, 5)}"/><path class="spark" d="${star(168, 118, 4)}"/>
+  </g>
+  <g class="fig">
+    <path d="M36 200C38 156 64 132 100 130C136 132 162 156 164 200Z" fill="url(#sv-robe)"/>
+    <path d="${star(62, 178, 5)}" fill="#f2c46e" opacity=".75"/>
+    <path d="${star(141, 168, 4)}" fill="#f2c46e" opacity=".6"/>
+    <path d="${star(150, 192, 3)}" fill="#f2c46e" opacity=".5"/>
+    <path d="M48 142C42 86 62 34 100 30C138 34 158 86 152 142C138 133 120 129 100 129C80 129 62 133 48 142Z" fill="url(#sv-hood)"/>
+    <path d="M70 136Q100 154 130 136" stroke="#f2c46e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <circle cx="100" cy="149" r="3.5" fill="#f2c46e"/>
+    <ellipse cx="100" cy="88" rx="34" ry="40" fill="#1e1849"/>
+    <ellipse cx="100" cy="90" rx="30" ry="34" fill="#3b2c6e"/>
+    <path d="M72 106Q69 124 78 131L85 110Z M128 106Q131 124 122 131L115 110Z" fill="#3b2c6e"/>
+    <ellipse cx="100" cy="94" rx="24" ry="26" fill="#f8dcc8"/>
+    <path d="M76 88Q78 64 100 64Q122 64 124 88Q116 76 107 78Q100 71 93 78Q84 76 76 88Z" fill="#3b2c6e"/>
+    <path d="M77 80Q100 70 123 80" stroke="#f2c46e" stroke-width="1.8" fill="none"/>
+    <path d="M100 68L104 74L100 80L96 74Z" fill="#f2c46e"/>
+    <circle cx="100" cy="74" r="1.6" fill="#fff8e6"/>
+    <g class="eyes" fill="#2a2140">
+      <ellipse cx="90.5" cy="96" rx="3.2" ry="4.3"/><ellipse cx="109.5" cy="96" rx="3.2" ry="4.3"/>
+      <circle cx="91.6" cy="94.4" r="1.1" fill="#fff"/><circle cx="110.6" cy="94.4" r="1.1" fill="#fff"/>
+    </g>
+    <g class="eyes-closed" fill="none" stroke="#2a2140" stroke-width="1.8" stroke-linecap="round">
+      <path d="M86.5 97Q90.5 100 94.5 97"/><path d="M105.5 97Q109.5 100 113.5 97"/>
+    </g>
+    <ellipse cx="84" cy="104" rx="4.5" ry="2.6" fill="#ff9fb3" opacity=".5"/>
+    <ellipse cx="116" cy="104" rx="4.5" ry="2.6" fill="#ff9fb3" opacity=".5"/>
+    <path d="M96 108Q100 111.5 104 108" stroke="#b5566e" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  </g>
+  <g class="orb">
+    <circle class="ball-glow" cx="100" cy="172" r="42" fill="url(#sv-glow)"/>
+    <path d="M86 192L114 192L118 200L82 200Z" fill="#c99a45"/>
+    <circle cx="100" cy="172" r="22" fill="url(#sv-ball)"/>
+    <ellipse cx="93" cy="164" rx="6" ry="3.6" fill="#fff" opacity=".75" transform="rotate(-25 93 164)"/>
+  </g>
+  <g class="hands">
+    <path d="M58 200Q62 182 72 178L84 188Q76 194 76 200Z M142 200Q138 182 128 178L116 188Q124 194 124 200Z" fill="#4b3c9e"/>
+    <ellipse cx="78" cy="180" rx="7.5" ry="9.5" transform="rotate(-28 78 180)" fill="#f8dcc8"/>
+    <ellipse cx="122" cy="180" rx="7.5" ry="9.5" transform="rotate(28 122 180)" fill="#f8dcc8"/>
+  </g>`;
+
+// hero＝見出しの大きな姿、avatar＝返事の横の丸いアイコン（顔と水晶玉のあたりを切り抜く）
+function seerSvg(kind) {
+  const vb = kind === 'avatar' ? '28 26 144 144' : '0 0 200 200';
+  return `<svg class="seer" viewBox="${vb}" aria-hidden="true" focusable="false">${SEER_PARTS}</svg>`;
+}
+
+function setThinking(on) {
+  const s = document.querySelector('#seerHero .seer');
+  if (s) s.classList.toggle('thinking', on);
 }
 
 // ============================================================
 //  メッセージ表示
 // ============================================================
+// 占い師の返事は「アイコン＋吹き出し」の横並びにする
+function wrapAi(el, thinking) {
+  document.querySelectorAll('.ai-row').forEach(r => r.classList.add('still')); // 古いアイコンは止める
+  const row = document.createElement('div');
+  row.className = 'ai-row';
+  const av = document.createElement('div');
+  av.className = 'avatar';
+  av.innerHTML = seerSvg('avatar');
+  if (thinking) av.firstChild.classList.add('thinking');
+  row.append(av, el);
+  return row;
+}
+
 function addMsg(type, text, opt = {}) {
   const el = document.createElement('div');
   el.className = 'msg ' + type;
@@ -556,18 +669,22 @@ function addMsg(type, text, opt = {}) {
     b.addEventListener('click', () => send({ text: MORE_TEXT, style: 'deep', card: opt.card || null }));
     el.appendChild(b);
   }
-  $('msgs').appendChild(el);
-  el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  const node = type === 'ai' ? wrapAi(el) : el;
+  $('msgs').appendChild(node);
+  node.scrollIntoView({ behavior: 'smooth', block: 'end' });
   return el;
 }
 
+// 返事を待つ間：占い師が目を閉じて、水晶玉が強く光る
 function addTyping() {
   const el = document.createElement('div');
   el.className = 'msg ai typing';
   el.innerHTML = '<span></span><span></span><span></span>';
-  $('msgs').appendChild(el);
-  el.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  return el;
+  const row = wrapAi(el, true);
+  $('msgs').appendChild(row);
+  row.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  setThinking(true);
+  return row;
 }
 
 function updateRemainLabel() {
@@ -624,6 +741,7 @@ async function send(more) {
     addMsg('sys', ERR.NETWORK);
     if (!more) $('input').value = text;
   } finally {
+    setThinking(false);
     sending = false;
     autosize();
     updateRemainLabel();
@@ -728,6 +846,7 @@ function closeSheet() {
 //  起動
 // ============================================================
 function init() {
+  $('seerHero').innerHTML = seerSvg('hero');
   $('demoBadge').hidden = !DEMO;
   $('nameInput').value = profile.name || '';
   setupBirth(profile.birth || '');
