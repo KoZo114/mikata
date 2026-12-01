@@ -343,7 +343,10 @@ function syncStyleUI() {
 // ============================================================
 //  生年月日（年・月・日のプルダウン。年は開いたとき1990年あたりから見えるようにする）
 // ============================================================
-const BIRTH_YEAR_START = 1990; // 「年」の見出しをこの年の直前に置く
+// 「年」「月」「日」の見出しをこの値の直前に置く（開いたとき真ん中あたりから見える）
+const BIRTH_YEAR_START = 1990;
+const BIRTH_MONTH_START = 6;
+const BIRTH_DAY_START = 15;
 const BIRTH_YEAR_MIN = 1926;
 
 function fillOptions(sel, items, value) {
@@ -356,8 +359,11 @@ function refreshBirthDays() {
   const y = Number($('birthY').value) || 2000; // 年が未選択なら、うるう年として2/29も出す
   const m = Number($('birthM').value) || 1;
   const last = new Date(y, m, 0).getDate();
-  const days = [['', '日']];
-  for (let d = 1; d <= last; d++) days.push([String(d).padStart(2, '0'), d + '日']);
+  const days = [];
+  for (let d = 1; d <= last; d++) {
+    if (d === BIRTH_DAY_START) days.push(['', '日']);
+    days.push([String(d).padStart(2, '0'), d + '日']);
+  }
   fillOptions($('birthD'), days, $('birthD').value);
 }
 
@@ -370,8 +376,11 @@ function setupBirth(saved) {
     years.push([String(y), y + '年']);
   }
   fillOptions($('birthY'), years, sy);
-  const months = [['', '月']];
-  for (let m = 1; m <= 12; m++) months.push([String(m).padStart(2, '0'), m + '月']);
+  const months = [];
+  for (let m = 1; m <= 12; m++) {
+    if (m === BIRTH_MONTH_START) months.push(['', '月']);
+    months.push([String(m).padStart(2, '0'), m + '月']);
+  }
   fillOptions($('birthM'), months, sm);
   $('birthD').innerHTML = `<option value="${sd}"></option>`; // refreshBirthDaysで作り直す
   $('birthD').value = sd;
