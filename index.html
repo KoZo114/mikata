@@ -8,7 +8,6 @@
 <meta name="theme-color" content="#14162b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
 :root{
   --bg:#0d0e24; --bg2:#191b3c; --line:rgba(255,255,255,.13);
@@ -59,8 +58,8 @@ header{padding:34px 0 8px;text-align:center}
 
 /* ---- カード（はじめの設定） ---- */
 #setupView{counter-reset:step}
-.panel{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:20px 18px;margin:16px 0;
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+/* すりガラス（ぼかし）は動く星空の上だと毎フレーム計算されて重いので、半透明の色で同じ見た目にしている */
+.panel{background:linear-gradient(var(--glass),var(--glass)),rgba(16,17,44,.6);border:1px solid var(--line);border-radius:22px;padding:20px 18px;margin:16px 0;
   box-shadow:0 12px 32px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07);
   animation:rise .6s cubic-bezier(.2,.7,.3,1) both}
 #setupView .panel:nth-of-type(2){animation-delay:.08s}
@@ -126,7 +125,7 @@ header{padding:34px 0 8px;text-align:center}
 
 /* ---- チャット ---- */
 #chatView{display:none}
-.chatbar{position:sticky;top:0;z-index:5;margin:0 -16px;padding:12px 16px;background:rgba(13,14,36,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.chatbar{position:sticky;top:0;z-index:5;margin:0 -16px;padding:12px 16px;background:rgba(13,14,36,.9);border-bottom:1px solid var(--line)}
 .chatbar-row{display:flex;align-items:center;gap:8px}
 .chatbar .bar{flex:1;height:12px;cursor:pointer}
 .chatbar-sub{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:7px}
@@ -138,8 +137,7 @@ header{padding:34px 0 8px;text-align:center}
   animation:pop .4s cubic-bezier(.2,.7,.3,1) both}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 .msg.user{align-self:flex-end;color:#fff;background:linear-gradient(135deg,#7f6ff2,#5b50d6);border-bottom-right-radius:6px;box-shadow:0 6px 18px rgba(91,80,214,.35)}
-.msg.ai{align-self:flex-start;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.055));border:1px solid var(--line);border-bottom-left-radius:6px;
-  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.msg.ai{align-self:flex-start;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.055)),rgba(16,17,44,.6);border:1px solid var(--line);border-bottom-left-radius:6px}
 .msg.sys{align-self:center;max-width:95%;background:transparent;color:var(--sub);font-size:13px;text-align:center;padding:4px 8px;line-height:1.7}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;white-space:normal}
 .tag{font-size:11.5px;line-height:1.6;padding:1px 9px;border-radius:99px;background:rgba(255,255,255,.07);color:var(--sub);border:1px solid rgba(255,255,255,.1)}
@@ -157,7 +155,7 @@ header{padding:34px 0 8px;text-align:center}
 
 /* ---- 入力欄 ---- */
 .composer{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
-  background:rgba(13,14,36,.86);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  background:rgba(13,14,36,.92);border-top:1px solid var(--line)}
 .style-row{max-width:528px;margin:0 auto 8px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
 .pill{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);border-radius:99px;padding:6px 14px;min-height:36px;font-size:13px;cursor:pointer;transition:background .2s,border-color .2s}
 .composer-inner{max-width:528px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
@@ -845,6 +843,20 @@ function closeSheet() {
 // ============================================================
 //  起動
 // ============================================================
+// 丸ゴシック（Zen Maru Gothic）は、画面で使っている文字だけを読み込む（全部だと約600KB → 約40KB）
+// 丸ゴシックを使う要素の文字を自動で集めるので、文言を変えても書き足す必要はない
+function loadRoundFont() {
+  let chars = '0123456789・' + LENSES.map(l => l.name).join(''); // 配分の表示は後から変わるので先に入れておく
+  document.querySelectorAll('body *').forEach(el => {
+    if (getComputedStyle(el).fontFamily.includes('Zen Maru')) chars += el.textContent;
+  });
+  const text = [...new Set(chars.replace(/\s/g, ''))].join('');
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap&text=' + encodeURIComponent(text);
+  document.head.appendChild(link);
+}
+
 function init() {
   $('seerHero').innerHTML = seerSvg('hero');
   $('demoBadge').hidden = !DEMO;
@@ -872,6 +884,7 @@ function init() {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); }
   });
 
+  loadRoundFont(); // 文字がそろってから読む
   loadStatus().then(updateRemainLabel);
 }
 init();
